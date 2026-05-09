@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DF Creature Raw Builder v14 - Ultimate</title>
+    <style>
+        :root {
+            --bg: #1a1a1a; --panel-bg: #2a2a2a; --text: #e0d8c0; --accent: #c0a060;
+            --border: #4a4030; --button-bg: #3a3a3a; --button-hover: #4a4a4a;
+            --input-bg: #333; --input-border: #555;
+            font-family: 'Segoe UI', 'Monospace', sans-serif;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        .header { padding: 8px 12px; background: var(--panel-bg); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
+        .header h1 { font-size: 1.1rem; color: var(--accent); margin-right: auto; }
+        .header label { font-size: 0.75rem; }
+        .header select, .header input { background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text); padding: 3px 6px; border-radius: 4px; font-size: 0.75rem; }
+        .header button { background: var(--button-bg); border: 1px solid var(--border); color: var(--text); padding: 4px 9px; border-radius: 4px; cursor: pointer; font-size: 0.75rem; transition: background 0.2s; }
+        .header button:hover { background: var(--button-hover); }
+        .main { display: flex; flex: 1; overflow: hidden; }
+        .sidebar { width: 440px; background: var(--panel-bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; overflow: hidden; }
+        .tabs { display: flex; background: #1f1f1f; border-bottom: 1px solid var(--border); }
+        .tab-btn { flex: 1; padding: 6px; background: transparent; border: none; color: #aaa; cursor: pointer; font-size: 0.85rem; border-bottom: 2px solid transparent; transition: 0.2s; }
+        .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+        .tab-content { display: none; overflow-y: auto; padding: 8px 10px; flex: 1; }
+        .tab-content.active { display: block; }
+        .token-group { margin-bottom: 10px; }
+        .token-group h3 { font-size: 0.8rem; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 2px; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .token-row { display: flex; align-items: center; margin-bottom: 4px; font-size: 0.75rem; flex-wrap: wrap; }
+        .token-row input[type="checkbox"] { margin-right: 4px; accent-color: var(--accent); }
+        .token-row label { flex: 1; min-width: 100px; cursor: help; }
+        .token-row input[type="number"], .token-row input[type="text"] { width: 50px; background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text); padding: 2px 3px; border-radius: 3px; font-size: 0.7rem; margin-left: 3px; }
+        .attr-row { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+        .attr-row label.attr-label { width: 100px; font-size: 0.75rem; cursor: help; }
+        .attr-row input[type="number"] { width: 55px; }
+        .attr-row .computed { font-size: 0.65rem; color: #aaa; margin-left: 6px; }
+        .skill-row { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; }
+        .skill-row label { width: 120px; font-size: 0.75rem; cursor: help; }
+        .skill-row input[type="number"] { width: 50px; }
+        .selected-part-info { background: #1a1a1a; padding: 8px; border-radius: 6px; margin-bottom: 8px; border: 1px solid var(--border); font-size: 0.8rem; }
+        .selected-part-info select, .selected-part-info input { background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text); padding: 3px; border-radius: 4px; font-size: 0.75rem; margin: 3px 0; }
+        .selected-part-info button { background: #5a3a3a; border: none; color: white; padding: 3px 8px; border-radius: 4px; cursor: pointer; margin-top: 4px; font-size: 0.75rem; }
+        .add-part-area { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+        .add-part-area select, .add-part-area input { background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text); padding: 4px; border-radius: 4px; font-size: 0.75rem; }
+        .add-part-area input { flex: 1; }
+        .stage-selector { display: flex; gap: 6px; margin: 4px 0; font-size: 0.8rem; }
+        .stage-selector button { background: var(--button-bg); border: 1px solid var(--border); color: var(--text); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.75rem; }
+        .stage-selector button.active { background: var(--accent); color: #000; }
+        .canvas-container { flex: 1; position: relative; overflow: hidden; cursor: grab; background: #1e1e1e; }
+        .canvas-container:active { cursor: grabbing; }
+        canvas { display: block; }
+        .output-area { height: 170px; background: var(--panel-bg); border-top: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; padding: 6px; gap: 4px; }
+        .output-area textarea { flex: 1; background: #0d0d0d; color: #c0c0c0; border: 1px solid var(--border); padding: 6px; font-family: 'Courier New', monospace; font-size: 0.75rem; resize: vertical; }
+        .output-area button { align-self: flex-start; background: #2a4a2a; border: 1px solid #3a6a3a; color: #d0ffd0; padding: 5px 14px; border-radius: 4px; cursor: pointer; font-weight: bold; transition: background 0.2s; }
+        .output-area button:hover { background: #3a5a3a; }
+        .tooltip { position: fixed; background: #000; color: #fff; padding: 3px 6px; border-radius: 3px; font-size: 0.7rem; pointer-events: none; display: none; z-index: 1000; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1>⚒️ Creature Builder v14 – Ultimate</h1>
+    <label>ID:</label><input type="text" id="creatureId" value="MY_CREATURE" style="width:100px;">
+    <label>Name:</label><input type="text" id="creatureName" value="my creature:my creatures:my creature's" placeholder="s:p:a">
+    <label>Desc:</label><input type="text" id="creatureDesc" value="A strange creature." style="width:140px;">
+    <label>Base:</label>
+    <select id="creatureType">
+        <option value="flesh" selected>Flesh</option>
+        <option value="chitin">Chitin</option>
+        <option value="bronze">Bronze</option>
+        <option value="iron">Iron</option>
+        <option value="stone">Stone</option>
+        <option value="wood">Wood</option>
+        <option value="bone">Bone</option>
+        <option value="glass">Glass</option>
+        <option value="crystal">Crystal</option>
+    </select>
+    <button id="loadHumanoid">Humanoid</button>
+    <button id="loadQuadruped">Quadruped</button>
+    <button id="clearBody">Clear</button>
+    <span style="font-size:0.7rem;color:#aaa;">🖱️ Drag node | Scroll zoom | Drag bg pan</span>
+</div>
+<div class="main">
+    <div class="sidebar">
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="tokens">Tokens</button>
+            <button class="tab-btn" data-tab="body">Body Editor</button>
+        </div>
+        <div class="tab-content tokens-tab active"></div>
+        <div class="tab-content body-tab">
+            <div class="stage-selector">
+                <span>View:</span>
+                <button id="viewAllBtn" class="active">All</button>
+                <button id="viewBabyBtn">Baby</button>
+                <button id="viewChildBtn">Child</button>
+                <button id="viewAdultBtn">Adult</button>
+            </div>
+            <div id="selectedPartDisplay" class="selected-part-info"><em>Click a body part on the canvas</em></div>
+            <div class="add-part-area" id="addPartControls" style="display:none;">
+                <input type="text" id="partSearch" placeholder="🔍 Search parts..." style="width:100%; margin-bottom:4px;">
+                <select id="partToAdd" size="18" style="width:100%;"></select>
+                <button id="addChildBtn" style="width:100%;">Add as Child</button>
+            </div>
+        </div>
+    </div>
+    <div class="canvas-container" id="canvasContainer">
+        <canvas id="bodyCanvas"></canvas>
+    </div>
+</div>
+<div class="output-area">
+    <button id="generateBtn">📝 Generate Raw</button>
+    <textarea id="rawOutput" readonly placeholder="Generated raw..."></textarea>
+</div>
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+    (function() {
+        let nodeIdCounter = 0;
+        const creature = {
+            id: 'MY_CREATURE', name: 'my creature:my creatures:my creature\'s',
+            description: 'A strange creature.', type: 'flesh', tokens: new Map(),
+            bodyRoot: null, selectedNodeId: null, offsets: new Map(),
+            hasBaby: true, hasChild: true, skills: []
+        };
+        let viewStage = 'all';
+
+        // ===== ULTIMATE TOKEN DEFINITIONS (every major token) =====
+        const tokenDefs = [
+            // Society & Mind
+            { group:'Society & Mind', id:'INTELLIGENT', label:'INTELLIGENT', desc:'Can learn, speak, and become a citizen. (Dwarf, Human)' },
+            { group:'Society & Mind', id:'CAN_LEARN', label:'CAN_LEARN', desc:'Able to gain skills. (Dwarf, Elf)' },
+            { group:'Society & Mind', id:'CAN_SPEAK', label:'CAN_SPEAK', desc:'Can talk and understand language. (Goblin)' },
+            { group:'Society & Mind', id:'CAN_CIV', label:'CAN_CIV', desc:'Forms civilizations on worldgen. (Dwarf, Human)' },
+            { group:'Society & Mind', id:'UTTERANCES', label:'UTTERANCES', desc:'Makes vocal sounds. (Human, Goblin)' },
+            { group:'Society & Mind', id:'LARGE_PREDATOR', label:'LARGE_PREDATOR', desc:'Hunts larger prey; aggressive. (Giant Lion)' },
+            { group:'Society & Mind', id:'MEGABEAST', label:'MEGABEAST', desc:'Immense unique creature. (Bronze Colossus)' },
+            { group:'Society & Mind', id:'FANCIFUL', label:'FANCIFUL', desc:'Mythical, legendary creature. (Unicorn)' },
+            { group:'Society & Mind', id:'SLOW_LEARNER', label:'SLOW_LEARNER', desc:'Skills increase slowly. (Troll)' },
+            { group:'Society & Mind', id:'LIKES_FIGHTING', label:'LIKES_FIGHTING', desc:'Seeks combat, rarely flees. (Minotaur)' },
+            { group:'Society & Mind', id:'TRAPAVOID', label:'TRAPAVOID', desc:'Avoids cage traps. (Thief creatures)' },
+            { group:'Society & Mind', id:'CANOPENDOORS', label:'CANOPENDOORS', desc:'Can open doors. (Dwarf, Pet)' },
+            { group:'Society & Mind', id:'POWERFUL_BUILD', label:'POWERFUL_BUILD', desc:'Larger, stronger body. (Yeti)' },
+            { group:'Society & Mind', id:'MEANDERER', label:'MEANDERER', desc:'Wanders slowly, often idle. (Slug)' },
+            { group:'Society & Mind', id:'NO_FEAR', label:'NO_FEAR', desc:'Never flees, fights to death. (Bronze Colossus)' },
+
+            // Diet
+            { group:'Diet', id:'CARNIVORE', label:'CARNIVORE', desc:'Eats meat. (Wolf)' },
+            { group:'Diet', id:'BONECARN', label:'BONECARN', desc:'Eats bones and cartilage. (Hyena)' },
+            { group:'Diet', id:'GRAZER', label:'GRAZER', desc:'Eats grass. (Cow)' },
+            { group:'Diet', id:'NO_EAT', label:'NO_EAT', desc:'Does not need food. (Bronze Colossus)' },
+            { group:'Diet', id:'NO_DRINK', label:'NO_DRINK', desc:'Needs no water. (Undead)' },
+            { group:'Diet', id:'HUNTS_VERMIN', label:'HUNTS_VERMIN', desc:'Hunts small vermin. (Cat)' },
+            { group:'Diet', id:'FISHITEM', label:'FISHITEM', desc:'Eats fish. (Otter)' },
+            { group:'Diet', id:'BLOODSUCKER', label:'BLOODSUCKER', desc:'Feeds on blood. (Vampire)' },
+
+            // Movement
+            { group:'Movement', id:'FLIER', label:'FLIER', desc:'Can fly. (Giant Eagle)' },
+            { group:'Movement', id:'AMPHIBIOUS', label:'AMPHIBIOUS', desc:'Breathes water and air. (Frogman)' },
+            { group:'Movement', id:'AQUATIC', label:'AQUATIC', desc:'Lives in water, drowns on land. (Carp)' },
+            { group:'Movement', id:'SWIMS_INNATE', label:'SWIMS_INNATE', desc:'Born knowing how to swim. (Duck)' },
+            { group:'Movement', id:'CLIMBER', label:'CLIMBER', desc:'Can climb walls. (Monkey)' },
+            { group:'Movement', id:'BURROWER', label:'BURROWER', desc:'Digs through soil. (Mole)' },
+            { group:'Movement', id:'GLIDER', label:'GLIDER', desc:'Glides from heights. (Flying Squirrel)' },
+            { group:'Movement', id:'IMMOBILE', label:'IMMOBILE', desc:'Cannot move at all. (Tree)' },
+            { group:'Movement', id:'STANCE_CLIMBER', label:'STANCE_CLIMBER', desc:'Can climb in combat. (Giant Spider)' },
+            { group:'Movement', id:'SPEED', label:'SPEED', params:[{name:'speed',value:100,type:'number'}], desc:'Base movement speed (default 100). (Dwarf 100)' },
+
+            // Activity
+            { group:'Activity', id:'ALL_ACTIVE', label:'All Active', desc:'Active day and night. (Dwarf)' },
+            { group:'Activity', id:'DIURNAL', label:'Diurnal', desc:'Daytime only. (Human)' },
+            { group:'Activity', id:'NOCTURNAL', label:'Nocturnal', desc:'Nighttime only. (Owl)' },
+            { group:'Activity', id:'CREPUSCULAR', label:'Crepuscular', desc:'Active at dawn/dusk. (Cat)' },
+
+            // Senses & Body
+            { group:'Senses & Body', id:'NO_THOUGHT_CENTER_FOR_MOVEMENT', label:'No Thought', desc:'Functions without a brain. (Bronze Colossus)' },
+            { group:'Senses & Body', id:'NOEMOTION', label:'NOEMOTION', desc:'No emotions. (Undead)' },
+            { group:'Senses & Body', id:'NOSTUN', label:'NOSTUN', desc:'Cannot be stunned. (Bronze Colossus)' },
+            { group:'Senses & Body', id:'NO_PAIN', label:'NO_PAIN', desc:'Feels no pain. (Undead)' },
+            { group:'Senses & Body', id:'NONAUSEA', label:'NONAUSEA', desc:'Never vomits. (Giant)' },
+            { group:'Senses & Body', id:'NO_DIZZINESS', label:'NO_DIZZINESS', desc:'Never dizzy. (Bronze Colossus)' },
+            { group:'Senses & Body', id:'NO_FEVERS', label:'NO_FEVERS', desc:'Immune to fevers. (Undead)' },
+            { group:'Senses & Body', id:'EXTRAVISION', label:'EXTRAVISION', desc:'Sees invisible. (Night Creature)' },
+            { group:'Senses & Body', id:'MAGMA_VISION', label:'MAGMA_VISION', desc:'Sees through magma. (Magma Crab)' },
+            { group:'Senses & Body', id:'NOBREATHE', label:'NOBREATHE', desc:'Does not breathe. (Undead)' },
+            { group:'Senses & Body', id:'NOEXERT', label:'NOEXERT', desc:'Never exhausted. (Bronze Colossus)' },
+            { group:'Senses & Body', id:'NO_SLEEP', label:'NO_SLEEP', desc:'Never sleeps. (Bronze Colossus)' },
+            { group:'Senses & Body', id:'NOT_LIVING', label:'NOT_LIVING', desc:'Undead or construct. (Skeleton)' },
+            { group:'Senses & Body', id:'FIREIMMUNE', label:'FIREIMMUNE', desc:'Immune to fire. (Dragon)' },
+            { group:'Senses & Body', id:'FIREBREATH', label:'FIREBREATH', desc:'Breathes fire. (Dragon)' },
+            { group:'Senses & Body', id:'WEBBER', label:'WEBBER', desc:'Spins webs. (Giant Spider)' },
+            { group:'Senses & Body', id:'PARALYZEIMMUNE', label:'PARALYZEIMMUNE', desc:'Cannot be paralyzed. (Bronze Colossus)' },
+            { group:'Senses & Body', id:'NOSTUCKINS', label:'NOSTUCKINS', desc:'Weapons never stick. (Slime)' },
+            { group:'Senses & Body', id:'HOMEOTHERM', label:'HOMEOTHERM', desc:'Warm-blooded; constant body temperature. (Mammals)' },
+
+            // Wounds & Infections
+            { group:'Wounds & Infections', id:'GETS_WOUND_INFECTIONS', label:'Gets Wound Infections', desc:'Wounds become infected. (Dwarf)' },
+            { group:'Wounds & Infections', id:'GETS_INFECTIONS_FROM_ROT', label:'Infections from Rot', desc:'Catch disease from rot. (Dwarf)' },
+
+            // Combat
+            { group:'Combat', id:'GRASP', label:'GRASP', desc:'Can grab. (Dwarf)' },
+            { group:'Combat', id:'BITE', label:'BITE', desc:'Bite attack. (Wolf)' },
+            { group:'Combat', id:'STING', label:'STING', desc:'Stinger attack. (Giant Bee)' },
+            { group:'Combat', id:'GORE', label:'GORE', desc:'Horn/tusk attack. (Minotaur)' },
+            { group:'Combat', id:'CHARGE', label:'CHARGE', desc:'Body slam. (Elephant)' },
+            { group:'Combat', id:'SCRATCH', label:'SCRATCH', desc:'Claw attack. (Bear)' },
+            { group:'Combat', id:'KICK', label:'KICK', desc:'Kick attack. (Horse)' },
+            { group:'Combat', id:'TAIL_LASH', label:'TAIL_LASH', desc:'Tail whip. (Dragon)' },
+            { group:'Combat', id:'WING_BUFFET', label:'WING_BUFFET', desc:'Wing slap. (Giant Eagle)' },
+            { group:'Combat', id:'REGENERATES', label:'REGENERATES', desc:'Slowly heals. (Troll)' },
+            { group:'Combat', id:'BUILDINGDESTROYER', label:'BUILDINGDESTROYER', params:[{name:'level',value:1,type:'number'}], desc:'Destroys doors/buildings. (Troll)' },
+
+            // Life & Growth
+            { group:'Life & Growth', id:'MAXAGE', label:'MAXAGE', params:[{name:'min',value:60,type:'number'},{name:'max',value:80,type:'number'}], desc:'Lifespan range. (Dwarf 150-170)' },
+            { group:'Life & Growth', id:'BODY_SIZE', label:'BODY_SIZE', params:[{name:'y',value:0,type:'number'},{name:'p',value:0,type:'number'},{name:'cm³',value:6000,type:'number'}], desc:'Body volume. (Human 70k)' },
+            { group:'Life & Growth', id:'COMMON_DOMESTIC', label:'COMMON_DOMESTIC', desc:'Easy to tame. (Dog)' },
+            { group:'Life & Growth', id:'TRAINABLE', label:'TRAINABLE', desc:'Train for war/hunt. (Dog)' },
+            { group:'Life & Growth', id:'PETVALUE', label:'PETVALUE', params:[{name:'val',value:50,type:'number'}], desc:'Trade value. (Dog 50)' },
+            { group:'Life & Growth', id:'CLUTCH_SIZE', label:'CLUTCH_SIZE', params:[{name:'min',value:1,type:'number'},{name:'max',value:10,type:'number'}], desc:'Eggs per clutch. (Crocodile 20-70)' },
+            { group:'Life & Growth', id:'BEACH_FREQUENCY', label:'BEACH_FREQUENCY', params:[{name:'val',value:50,type:'number'}], desc:'Chance to beach self. (Whale 10)' },
+            { group:'Life & Growth', id:'DIE_WHEN_VERMIN_BITE', label:'Die When Vermin Bite', desc:'Dies after attack. (Bee)' },
+            { group:'Life & Growth', id:'CLUSTER_NUMBER', label:'CLUSTER_NUMBER', params:[{name:'min',value:1,type:'number'},{name:'max',value:5,type:'number'}], desc:'Group size. (Wolf pack 2-5)' },
+            { group:'Life & Growth', id:'FREQUENCY', label:'FREQUENCY', params:[{name:'val',value:10,type:'number'}], desc:'Spawn rarity (0-100). (Common animal 10)' },
+            { group:'Life & Growth', id:'MOUNT_EXOTIC', label:'MOUNT_EXOTIC', desc:'Can be ridden. (Horse)' },
+            { group:'Life & Growth', id:'PET_EXOTIC', label:'PET_EXOTIC', desc:'Can be tamed exotic. (Giant Eagle)' },
+
+            // Lifecycle
+            { group:'Lifecycle', id:'BABY', label:'BABY (age)', params:[{name:'years',value:1,type:'number'}], desc:'Age baby→child. (Dwarf 3)' },
+            { group:'Lifecycle', id:'CHILD', label:'CHILD (age)', params:[{name:'years',value:12,type:'number'}], desc:'Age child→adult. (Human 12)' },
+            { group:'Lifecycle', id:'BABYNAME', label:'BABYNAME', params:[{name:'s',value:'',type:'text'},{name:'p',value:'',type:'text'},{name:'a',value:'',type:'text'}], desc:'Baby name. (puppy)' },
+            { group:'Lifecycle', id:'CHILDNAME', label:'CHILDNAME', params:[{name:'s',value:'',type:'text'},{name:'p',value:'',type:'text'},{name:'a',value:'',type:'text'}], desc:'Child name. (child)' },
+            { group:'Lifecycle', id:'CHILD_TILE', label:'CHILD_TILE', params:[{name:'tile',value:'',type:'text'}], desc:'Map tile for child. (c)' },
+            { group:'Lifecycle', id:'CHILD_COLOR', label:'CHILD_COLOR', params:[{name:'fg',value:7,type:'number'},{name:'bg',value:0,type:'number'},{name:'bright',value:1,type:'number'}], desc:'Child color.' },
+            { group:'Lifecycle', id:'GENERAL_BABY_NAME', label:'General Baby Name', params:[{name:'s',value:'',type:'text'},{name:'p',value:'',type:'text'},{name:'a',value:'',type:'text'}], desc:'Species-wide baby name.' },
+            { group:'Lifecycle', id:'GENERAL_CHILD_NAME', label:'General Child Name', params:[{name:'s',value:'',type:'text'},{name:'p',value:'',type:'text'},{name:'a',value:'',type:'text'}], desc:'Species-wide child name.' },
+
+            // Behavior
+            { group:'Behavior', id:'AMBUSHPREDATOR', label:'Ambush Predator', desc:'Hides and ambushes. (Giant Leopard)' },
+            { group:'Behavior', id:'BENIGN', label:'BENIGN', desc:'Never aggressive. (Unicorn)' },
+            { group:'Behavior', id:'CURIOUSBEAST_EATER', label:'Curious Beast Eater', desc:'Steals food. (Kea)' },
+            { group:'Behavior', id:'CURIOUSBEAST_ITEM', label:'Curious Beast Item', desc:'Steals items. (Kobold)' },
+            { group:'Behavior', id:'DIVE_HUNTS_VERMIN', label:'Dive Hunts Vermin', desc:'Aerial vermin hunter. (Falcon)' },
+            { group:'Behavior', id:'MISCHIEVOUS', label:'MISCHIEVOUS', desc:'Steals items for fun. (Monkey)' },
+
+            // Appearance
+            { group:'Appearance', id:'BODY_APPEARANCE_MODIFIER', label:'HEIGHT', params:[{name:'min',value:70,type:'number'},{name:'max',value:130,type:'number'}], desc:'Height variation %. (Dwarf 70-130)' },
+            { group:'Appearance', id:'BODY_APPEARANCE_MODIFIER2', label:'BROADNESS', params:[{name:'min',value:70,type:'number'},{name:'max',value:130,type:'number'}], desc:'Broadness %. (Dwarf 90-110)' },
+            { group:'Appearance', id:'BODY_APPEARANCE_MODIFIER3', label:'LENGTH', params:[{name:'min',value:70,type:'number'},{name:'max',value:130,type:'number'}], desc:'Length %. (Dwarf 90-110)' },
+            { group:'Appearance', id:'PREFSTRING', label:'PREFSTRING', params:[{name:'desc',value:'',type:'text'}], desc:'Description string. (e.g., "a scaly hide")' },
+            { group:'Appearance', id:'CREATURE_CLASS', label:'CREATURE_CLASS', params:[{name:'class',value:'',type:'text'}], desc:'General class. (MAMMAL, REPTILE, etc.)' },
+
+            // Personality
+            { group:'Personality', id:'PERSONALITY:LOVE_PROPENSITY', label:'LOVE_PROPENSITY', params:[{name:'val',value:50,type:'number'}], desc:'Romantic tendency.' },
+            { group:'Personality', id:'PERSONALITY:HATE_PROPENSITY', label:'HATE_PROPENSITY', params:[{name:'val',value:50,type:'number'}], desc:'Grudge holding.' },
+            { group:'Personality', id:'PERSONALITY:ENVY_PROPENSITY', label:'ENVY_PROPENSITY', params:[{name:'val',value:50,type:'number'}], desc:'Enviousness.' },
+            { group:'Personality', id:'PERSONALITY:CHEER_PROPENSITY', label:'CHEER_PROPENSITY', params:[{name:'val',value:50,type:'number'}], desc:'Cheerfulness.' },
+            { group:'Personality', id:'PERSONALITY:DEPRESSION_PROPENSITY', label:'DEPRESSION_PROPENSITY', params:[{name:'val',value:50,type:'number'}], desc:'Depression.' },
+            { group:'Personality', id:'PERSONALITY:ANGER_PROPENSITY', label:'ANGER_PROPENSITY', params:[{name:'val',value:50,type:'number'}], desc:'Anger quickness.' },
+            { group:'Personality', id:'PERSONALITY:ANXIETY_PROPENSITY', label:'ANXIETY_PROPENSITY', params:[{name:'val',value:50,type:'number'}], desc:'Anxiety.' },
+            { group:'Personality', id:'PERSONALITY:TRUST_PROPENSITY', label:'TRUST_PROPENSITY', params:[{name:'val',value:50,type:'number'}], desc:'Trustfulness.' },
+            { group:'Personality', id:'PERSONALITY:GRATITUDE_PROPENSITY', label:'GRATITUDE_PROPENSITY', params:[{name:'val',value:50,type:'number'}], desc:'Gratitude.' },
+            { group:'Personality', id:'PERSONALITY:EXCITEMENT_SEEKING_PROPENSITY', label:'EXCITEMENT_SEEKING', params:[{name:'val',value:50,type:'number'}], desc:'Thrill seeking.' },
+            { group:'Personality', id:'PERSONALITY:FRIENDLINESS_PROPENSITY', label:'FRIENDLINESS_PROPENSITY', params:[{name:'val',value:50,type:'number'}], desc:'Friendliness.' },
+            { group:'Personality', id:'PERSONALITY:GRUDGE_PROPENSITY', label:'GRUDGE_PROPENSITY', params:[{name:'val',value:50,type:'number'}], desc:'Long-term resentment.' },
+
+            // Biome tokens
+            { group:'Biome', id:'BIOME:SUBTERRANEAN_CHASM', label:'Subterranean Chasm', desc:'Deep chasms. (Giant Cave Spider)' },
+            { group:'Biome', id:'BIOME:SUBTERRANEAN_WATER', label:'Subterranean Water', desc:'Underground lakes. (Olm)' },
+            { group:'Biome', id:'BIOME:MOUNTAIN', label:'Mountain', desc:'High mountains. (Mountain Goat)' },
+            { group:'Biome', id:'BIOME:ANY_TEMPERATE', label:'Any Temperate', desc:'Temperate biomes. (Human)' },
+            { group:'Biome', id:'BIOME:ANY_TROPICAL', label:'Any Tropical', desc:'Tropical biomes. (Elephant)' },
+            { group:'Biome', id:'BIOME:ANY_DESERT', label:'Any Desert', desc:'Desert biomes. (Camel)' },
+            { group:'Biome', id:'BIOME:ANY_OCEAN', label:'Any Ocean', desc:'Ocean biomes. (Whale)' },
+            { group:'Biome', id:'BIOME:ANY_GRASSLAND', label:'Any Grassland', desc:'Grasslands. (Horse)' },
+            { group:'Biome', id:'BIOME:ANY_SAVANNA', label:'Any Savanna', desc:'Savanna. (Lion)' },
+            { group:'Biome', id:'BIOME:ANY_SHRUBLAND', label:'Any Shrubland', desc:'Shrubland. (Coyote)' },
+            { group:'Biome', id:'BIOME:ANY_FOREST', label:'Any Forest', desc:'Forests. (Deer)' },
+            { group:'Biome', id:'BIOME:ANY_WETLAND', label:'Any Wetland', desc:'Wetlands. (Alligator)' },
+            { group:'Biome', id:'BIOME:ANY_TUNDRA', label:'Any Tundra', desc:'Tundra. (Muskox)' },
+            { group:'Biome', id:'BIOME:ANY_GLACIER', label:'Any Glacier', desc:'Glacier. (Polar Bear)' },
+            { group:'Biome', id:'BIOME:ANY_MARSH', label:'Any Marsh', desc:'Marshes. (Heron)' },
+        ];
+
+        // Physical/mental attributes (three-value)
+        const physicalAttrs = ['STRENGTH','AGILITY','TOUGHNESS','ENDURANCE','RECUPERATION','DISEASE_RESISTANCE'];
+        const mentalAttrs = ['ANALYTICAL_ABILITY','FOCUS','WILLPOWER','CREATIVITY','INTUITION','PATIENCE','MEMORY'];
+
+        const skillList = [
+            { id:'SWIMMING', label:'Swimming', desc:'Swim speed.' },
+            { id:'CLIMBING', label:'Climbing', desc:'Climb speed.' },
+            { id:'DODGING', label:'Dodging', desc:'Evasion.' },
+            { id:'SITUATIONAL_AWARENESS', label:'Sit. Awareness', desc:'Detect threats.' },
+            { id:'SNEAK', label:'Sneaking', desc:'Stealth.' },
+            { id:'TRACKING', label:'Tracking', desc:'Follow prey.' },
+            { id:'OBSERVATION', label:'Observation', desc:'Spot traps, enemies.' },
+            { id:'UNARMED', label:'Unarmed', desc:'Unarmed combat.' },
+            { id:'SHIELD', label:'Shield Use', desc:'Blocking.' },
+            { id:'THROW', label:'Throwing', desc:'Accuracy.' },
+        ];
+
+        // ===== COMPLETE BODY PARTS (including individual fingers/toes) =====
+        const partDefs = [
+            {id:'UPPERBODY', name:'Upper Body', cat:'TORSO'},
+            {id:'LOWERBODY', name:'Lower Body', cat:'TORSO'},
+            {id:'NECK', name:'Neck', cat:'NECK'},
+            {id:'HEAD', name:'Head', cat:'HEAD'},
+            {id:'ARM_R', name:'Right Arm', cat:'LIMB'},
+            {id:'ARM_L', name:'Left Arm', cat:'LIMB'},
+            {id:'LEG_R', name:'Right Leg', cat:'LIMB'},
+            {id:'LEG_L', name:'Left Leg', cat:'LIMB'},
+            {id:'HAND_R', name:'Right Hand', cat:'DIGIT'},
+            {id:'HAND_L', name:'Left Hand', cat:'DIGIT'},
+            {id:'FOOT_R', name:'Right Foot', cat:'DIGIT'},
+            {id:'FOOT_L', name:'Left Foot', cat:'DIGIT'},
+            // Individual fingers (right hand)
+            {id:'FINGER_R1', name:'R Index', cat:'DIGIT'},
+            {id:'FINGER_R2', name:'R Middle', cat:'DIGIT'},
+            {id:'FINGER_R3', name:'R Ring', cat:'DIGIT'},
+            {id:'FINGER_R4', name:'R Pinky', cat:'DIGIT'},
+            {id:'FINGER_R5', name:'R Thumb', cat:'DIGIT'},
+            // Individual fingers (left hand)
+            {id:'FINGER_L1', name:'L Index', cat:'DIGIT'},
+            {id:'FINGER_L2', name:'L Middle', cat:'DIGIT'},
+            {id:'FINGER_L3', name:'L Ring', cat:'DIGIT'},
+            {id:'FINGER_L4', name:'L Pinky', cat:'DIGIT'},
+            {id:'FINGER_L5', name:'L Thumb', cat:'DIGIT'},
+            // Individual toes (right foot)
+            {id:'TOE_R1', name:'R Toe 1', cat:'DIGIT'},
+            {id:'TOE_R2', name:'R Toe 2', cat:'DIGIT'},
+            {id:'TOE_R3', name:'R Toe 3', cat:'DIGIT'},
+            {id:'TOE_R4', name:'R Toe 4', cat:'DIGIT'},
+            {id:'TOE_R5', name:'R Toe 5', cat:'DIGIT'},
+            // Individual toes (left foot)
+            {id:'TOE_L1', name:'L Toe 1', cat:'DIGIT'},
+            {id:'TOE_L2', name:'L Toe 2', cat:'DIGIT'},
+            {id:'TOE_L3', name:'L Toe 3', cat:'DIGIT'},
+            {id:'TOE_L4', name:'L Toe 4', cat:'DIGIT'},
+            {id:'TOE_L5', name:'L Toe 5', cat:'DIGIT'},
+            // Other parts
+            {id:'TAIL', name:'Tail', cat:'EXTREMITY'},
+            {id:'WING_R', name:'Right Wing', cat:'EXTREMITY'},
+            {id:'WING_L', name:'Left Wing', cat:'EXTREMITY'},
+            {id:'TENTACLE_R', name:'Right Tentacle', cat:'EXTREMITY'},
+            {id:'TENTACLE_L', name:'Left Tentacle', cat:'EXTREMITY'},
+            {id:'CLAW_R', name:'Right Claw', cat:'DIGIT'},
+            {id:'CLAW_L', name:'Left Claw', cat:'DIGIT'},
+            {id:'HOOF_R', name:'Right Hoof', cat:'DIGIT'},
+            {id:'HOOF_L', name:'Left Hoof', cat:'DIGIT'},
+            {id:'HORN', name:'Horn(s)', cat:'EXTREMITY'},
+            {id:'ANTLER', name:'Antler(s)', cat:'EXTREMITY'},
+            {id:'MANDIBLE', name:'Mandibles', cat:'HEAD'},
+            {id:'2EYES', name:'2 Eyes', cat:'ORGAN'},
+            {id:'4EYES', name:'4 Eyes', cat:'ORGAN'},
+            {id:'COMPOUND_EYES', name:'Compound Eyes', cat:'ORGAN'},
+            {id:'2EARS', name:'2 Ears', cat:'ORGAN'},
+            {id:'4EARS', name:'4 Ears', cat:'ORGAN'},
+            {id:'ANTENNAE', name:'Antennae', cat:'ORGAN'},
+            {id:'NOSE', name:'Nose', cat:'ORGAN'},
+            {id:'MOUTH', name:'Mouth', cat:'ORGAN'},
+            {id:'TEETH', name:'Teeth', cat:'ORGAN'},
+            {id:'TONGUE', name:'Tongue', cat:'ORGAN'},
+            {id:'GILLS', name:'Gills', cat:'ORGAN'},
+            {id:'HEART', name:'Heart', cat:'ORGAN'},
+            {id:'LUNGS', name:'Lungs', cat:'ORGAN'},
+            {id:'LIVER', name:'Liver', cat:'ORGAN'},
+            {id:'KIDNEYS', name:'Kidneys', cat:'ORGAN'},
+            {id:'BLADDER', name:'Bladder', cat:'ORGAN'},
+            {id:'STOMACH', name:'Stomach', cat:'ORGAN'},
+            {id:'INTESTINES', name:'Intestines', cat:'ORGAN'},
+            {id:'BRAIN', name:'Brain', cat:'ORGAN'},
+            {id:'SKULL', name:'Skull', cat:'ORGAN'},
+            {id:'SPINE', name:'Spine', cat:'ORGAN'},
+            {id:'RIBS', name:'Ribs', cat:'ORGAN'},
+            {id:'TAIL_FIN', name:'Tail Fin', cat:'EXTREMITY'},
+            {id:'SAIL', name:'Sail', cat:'EXTREMITY'},
+            {id:'EXOSKELETON', name:'Exoskeleton', cat:'TORSO'},
+            {id:'SHELL', name:'Shell', cat:'TORSO'},
+            {id:'BEAK', name:'Beak', cat:'HEAD'},
+            {id:'COMB', name:'Comb', cat:'HEAD'},
+            {id:'WATTLE', name:'Wattle', cat:'HEAD'},
+            {id:'CREST', name:'Crest', cat:'HEAD'},
+            {id:'FIN_WING', name:'Fin Wing', cat:'EXTREMITY'},
+            {id:'STINGER', name:'Stinger', cat:'EXTREMITY'},
+            {id:'POISON_GLAND', name:'Poison Gland', cat:'ORGAN'},
+        ];
+
+        const materialOptions = [
+            {id:'DEFAULT', name:'Default'},{id:'FLESH', name:'Flesh'},{id:'IRON', name:'Iron'},{id:'BRONZE', name:'Bronze'},{id:'STONE', name:'Stone'},{id:'WOOD', name:'Wood'},
+            {id:'CHITIN', name:'Chitin'},{id:'BONE', name:'Bone'},{id:'GLASS', name:'Glass'},{id:'CRYSTAL', name:'Crystal'},{id:'LEAD', name:'Lead'},{id:'GOLD', name:'Gold'},
+            {id:'SILVER', name:'Silver'},{id:'ADAMANTINE', name:'Adamantine'},{id:'LEATHER', name:'Leather'},{id:'NAIL', name:'Nail/Keratin'},{id:'HORN', name:'Horn'},{id:'HAIR', name:'Hair'},
+        ];
+
+        // ---- BODY TREE ----
+        function createNode(baseId, name, category, parent = null) {
+            const uniqueId = (baseId === 'BODY_ROOT') ? 'BODY_ROOT' : baseId + '_' + (nodeIdCounter++);
+            return { id: uniqueId, baseId, name, category, children: [], parent, material:'DEFAULT', existsBaby:true, existsChild:true, existsAdult:true };
+        }
+        function addChildNode(parent, partDef) { const node = createNode(partDef.id, partDef.name, partDef.cat, parent); parent.children.push(node); return node; }
+        function removeNode(node) { if (!node.parent) return; const idx = node.parent.children.indexOf(node); if (idx !== -1) node.parent.children.splice(idx, 1); }
+        function collectAllParts(node, arr = []) { if (node.id !== 'BODY_ROOT') arr.push(node.baseId); node.children.forEach(ch => collectAllParts(ch, arr)); return arr; }
+        function collectPartsForStage(node, stage) {
+            const arr = []; function walk(n) { if (n.id !== 'BODY_ROOT') { if ((stage==='baby'?n.existsBaby:stage==='child'?n.existsChild:n.existsAdult)) arr.push(n.baseId); } n.children.forEach(walk); } walk(node); return arr;
+        }
+        function initBodyTree() { nodeIdCounter = 0; creature.bodyRoot = createNode('BODY_ROOT','Body','ROOT'); }
+        function clearBody() { initBodyTree(); creature.selectedNodeId = null; creature.offsets.clear(); updateSelectedDisplay(); redraw(); }
+        function universalBodyBase() {
+            initBodyTree(); const r = creature.bodyRoot;
+            addChildNode(r, partDefs.find(p=>p.id==='UPPERBODY')); addChildNode(r, partDefs.find(p=>p.id==='LOWERBODY')); addChildNode(r, partDefs.find(p=>p.id==='NECK'));
+            const neck = r.children.find(c=>c.baseId==='NECK'); if(neck) addChildNode(neck, partDefs.find(p=>p.id==='HEAD'));
+        }
+        function loadHumanoid() {
+            universalBodyBase(); const ub = creature.bodyRoot.children.find(c=>c.baseId==='UPPERBODY'); const lb = creature.bodyRoot.children.find(c=>c.baseId==='LOWERBODY'); const head = findNodeByBaseId(creature.bodyRoot, 'HEAD');
+            if(ub) { addChildNode(ub, partDefs.find(p=>p.id==='ARM_R')); addChildNode(ub, partDefs.find(p=>p.id==='ARM_L')); addChildNode(ub, partDefs.find(p=>p.id==='HEART')); addChildNode(ub, partDefs.find(p=>p.id==='LUNGS')); addChildNode(ub, partDefs.find(p=>p.id==='SPINE')); }
+            if(lb) { addChildNode(lb, partDefs.find(p=>p.id==='LEG_R')); addChildNode(lb, partDefs.find(p=>p.id==='LEG_L')); }
+            if(head) { addChildNode(head, partDefs.find(p=>p.id==='2EYES')); addChildNode(head, partDefs.find(p=>p.id==='2EARS')); addChildNode(head, partDefs.find(p=>p.id==='NOSE')); addChildNode(head, partDefs.find(p=>p.id==='MOUTH')); addChildNode(head, partDefs.find(p=>p.id==='BRAIN')); addChildNode(head, partDefs.find(p=>p.id==='SKULL')); }
+            creature.selectedNodeId = null; creature.offsets.clear(); updateSelectedDisplay(); redraw();
+        }
+        function loadQuadruped() {
+            universalBodyBase(); const ub = creature.bodyRoot.children.find(c=>c.baseId==='UPPERBODY'); const lb = creature.bodyRoot.children.find(c=>c.baseId==='LOWERBODY'); const head = findNodeByBaseId(creature.bodyRoot, 'HEAD');
+            if(ub) { addChildNode(ub, partDefs.find(p=>p.id==='ARM_R')); addChildNode(ub, partDefs.find(p=>p.id==='ARM_L')); addChildNode(ub, partDefs.find(p=>p.id==='HEART')); addChildNode(ub, partDefs.find(p=>p.id==='LUNGS')); }
+            if(lb) { addChildNode(lb, partDefs.find(p=>p.id==='LEG_R')); addChildNode(lb, partDefs.find(p=>p.id==='LEG_L')); addChildNode(lb, partDefs.find(p=>p.id==='TAIL')); }
+            if(head) { addChildNode(head, partDefs.find(p=>p.id==='2EYES')); addChildNode(head, partDefs.find(p=>p.id==='2EARS')); addChildNode(head, partDefs.find(p=>p.id==='NOSE')); addChildNode(head, partDefs.find(p=>p.id==='MOUTH')); addChildNode(head, partDefs.find(p=>p.id==='BRAIN')); addChildNode(head, partDefs.find(p=>p.id==='SKULL')); }
+            creature.selectedNodeId = null; creature.offsets.clear(); updateSelectedDisplay(); redraw();
+        }
+        function findNodeById(node, id) { if (node.id === id) return node; for (let ch of node.children) { const found = findNodeById(ch, id); if (found) return found; } return null; }
+        function findNodeByBaseId(node, baseId) { if (node.baseId === baseId) return node; for (let ch of node.children) { const found = findNodeByBaseId(ch, baseId); if (found) return found; } return null; }
+
+        // ---- CANVAS (identical to previous versions) ----
+        const canvas = document.getElementById('bodyCanvas'); const ctx = canvas.getContext('2d'); const container = document.getElementById('canvasContainer');
+        const tooltipEl = document.getElementById('tooltip'); const NODE_RADIUS = 19;
+        let viewX = 0, viewY = 0, zoom = 1; let draggingNode = null; let panning = false, panStart = {x:0,y:0}; let nodePositions = new Map();
+        function resizeCanvas() { canvas.width = container.clientWidth; canvas.height = container.clientHeight; redraw(); }
+        window.addEventListener('resize', resizeCanvas);
+        function computeBaseLayout() {
+            nodePositions.clear(); if (!creature.bodyRoot) return;
+            function leafCount(node) { if (node.children.length===0)return 1; return node.children.reduce((s,ch)=>s+leafCount(ch),0); }
+            function depth(node) { if (node.children.length===0)return 1; return 1+Math.max(...node.children.map(depth)); }
+            const lc = leafCount(creature.bodyRoot)||1; const dp = depth(creature.bodyRoot);
+            const hSpacing = Math.max(55, Math.min(80, (canvas.width*0.85)/lc)); const vSpacing = Math.max(70, Math.min(100, (canvas.height*0.75)/dp));
+            function measure(node) { if(node.children.length===0){node._width=1}else{node._width=node.children.reduce((s,ch)=>s+measure(ch),0)} return node._width; }
+            measure(creature.bodyRoot); const rootW = creature.bodyRoot._width;
+            function place(node, x, y) {
+                nodePositions.set(node.id, {x,y}); if(node.children.length===0)return;
+                let childW = node.children.reduce((s,c)=>s+c._width,0); let curX = x - (childW*hSpacing)/2 + (node.children[0]._width*hSpacing)/2;
+                for(let child of node.children){place(child, curX, y+vSpacing); curX+=child._width*hSpacing;}
+            }
+            place(creature.bodyRoot, canvas.width/2, 60);
+        }
+        function isNodeVisibleInStage(node) { if(viewStage==='all')return true; if(viewStage==='baby')return node.existsBaby; if(viewStage==='child')return node.existsChild; if(viewStage==='adult')return node.existsAdult; return true; }
+        function redraw() {
+            if(!canvas||!ctx)return; ctx.clearRect(0,0,canvas.width,canvas.height); if(!creature.bodyRoot)return;
+            computeBaseLayout(); ctx.save(); ctx.translate(viewX,viewY); ctx.scale(zoom,zoom);
+            ctx.strokeStyle='#666'; ctx.lineWidth=2/zoom; ctx.beginPath();
+            function drawEdges(node) {
+                const base=nodePositions.get(node.id); if(!base)return; const off=creature.offsets.get(node.id)||{dx:0,dy:0}; const x1=base.x+off.dx, y1=base.y+off.dy;
+                for(let child of node.children){ const cbase=nodePositions.get(child.id); if(!cbase)continue; const coff=creature.offsets.get(child.id)||{dx:0,dy:0}; const x2=cbase.x+coff.dx, y2=cbase.y+coff.dy; ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); drawEdges(child); }
+            }
+            drawEdges(creature.bodyRoot); ctx.stroke();
+            const catColors={ROOT:'#888',TORSO:'#b84c4c',NECK:'#c0a050',HEAD:'#4c6eb8',LIMB:'#4c8b4c',DIGIT:'#6b8c4c',EXTREMITY:'#a84c9c',ORGAN:'#b89c4c'};
+            for(let [id,base] of nodePositions.entries()){
+                const off=creature.offsets.get(id)||{dx:0,dy:0}; const x=base.x+off.dx, y=base.y+off.dy;
+                const node=findNodeById(creature.bodyRoot,id); if(!node)continue;
+                ctx.globalAlpha=isNodeVisibleInStage(node)?1:0.25;
+                ctx.beginPath(); ctx.arc(x,y,NODE_RADIUS,0,2*Math.PI); ctx.fillStyle=catColors[node.category]||'#aaa'; ctx.fill();
+                ctx.strokeStyle=(id===creature.selectedNodeId)?'#fff':'#ddd'; ctx.lineWidth=(id===creature.selectedNodeId)?3/zoom:2/zoom; ctx.stroke();
+                ctx.fillStyle='#fff'; ctx.font=`bold ${12/zoom}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(node.name,x,y);
+                ctx.globalAlpha=1;
+            }
+            ctx.restore();
+        }
+        container.addEventListener('mousedown',(e)=>{ const rect=canvas.getBoundingClientRect(); const sx=e.clientX-rect.left, sy=e.clientY-rect.top; const nodeId=getNodeAtScreen(sx,sy); if(nodeId){draggingNode=nodeId; e.preventDefault();} else{panning=true; panStart={x:e.clientX,y:e.clientY,vx:viewX,vy:viewY};} });
+        window.addEventListener('mousemove',(e)=>{ if(draggingNode){ const rect=canvas.getBoundingClientRect(); const sx=e.clientX-rect.left, sy=e.clientY-rect.top; const base=nodePositions.get(draggingNode); if(base){const bx=(sx-viewX)/zoom, by=(sy-viewY)/zoom; creature.offsets.set(draggingNode,{dx:bx-base.x,dy:by-base.y}); redraw();} return; } if(panning){const dx=e.clientX-panStart.x, dy=e.clientY-panStart.y; viewX=panStart.vx+dx; viewY=panStart.vy+dy; redraw();} const rect=canvas.getBoundingClientRect(); const sx=e.clientX-rect.left, sy=e.clientY-rect.top; const nodeId=getNodeAtScreen(sx,sy); if(nodeId){const node=findNodeById(creature.bodyRoot,nodeId); tooltipEl.style.display='block'; tooltipEl.style.left=(e.clientX+15)+'px'; tooltipEl.style.top=(e.clientY+15)+'px'; tooltipEl.textContent=node?`${node.name} (${node.baseId})`:nodeId;} else{tooltipEl.style.display='none';} });
+        window.addEventListener('mouseup',()=>{draggingNode=null; panning=false;});
+        container.addEventListener('wheel',(e)=>{ e.preventDefault(); const rect=canvas.getBoundingClientRect(); const mx=e.clientX-rect.left, my=e.clientY-rect.top; const factor=Math.pow(1.1,-Math.sign(e.deltaY)); const newZoom=zoom*factor; if(newZoom<0.2||newZoom>5)return; const worldX=(mx-viewX)/zoom, worldY=(my-viewY)/zoom; zoom=newZoom; viewX=mx-worldX*zoom; viewY=my-worldY*zoom; redraw(); });
+        container.addEventListener('click',(e)=>{ if(draggingNode||panning)return; const rect=canvas.getBoundingClientRect(); const sx=e.clientX-rect.left, sy=e.clientY-rect.top; creature.selectedNodeId=getNodeAtScreen(sx,sy); updateSelectedDisplay(); redraw(); });
+        function getNodeAtScreen(sx,sy){ for(let[id,base] of nodePositions.entries()){ const off=creature.offsets.get(id)||{dx:0,dy:0}; const x=(base.x+off.dx)*zoom+viewX, y=(base.y+off.dy)*zoom+viewY; if(Math.sqrt((sx-x)**2+(sy-y)**2)<=NODE_RADIUS*zoom) return id; } return null; }
+
+        // ---- UI ----
+        function updateSelectedDisplay() {
+            const display=document.getElementById('selectedPartDisplay'); const addControls=document.getElementById('addPartControls');
+            if(!creature.selectedNodeId){ display.innerHTML='<em>Click a body part on the canvas</em>'; addControls.style.display='none'; return; }
+            const node=findNodeById(creature.bodyRoot,creature.selectedNodeId); if(!node){ display.innerHTML='<em>Invalid selection</em>'; addControls.style.display='none'; return; }
+            const matOpts=materialOptions.map(m=>`<option value="${m.id}" ${node.material===m.id?'selected':''}>${m.name}</option>`).join('');
+            display.innerHTML=`<p><strong>${node.name}</strong> (${node.baseId})</p><p>Category: ${node.category}</p><div class="material-picker">Material: <select id="partMaterial">${matOpts}</select></div>
+            <div style="margin-top:6px;"><label><input type="checkbox" id="existsBaby" ${node.existsBaby?'checked':''}> Baby</label> <label><input type="checkbox" id="existsChild" ${node.existsChild?'checked':''}> Child</label> <label><input type="checkbox" id="existsAdult" ${node.existsAdult?'checked':''}> Adult</label></div>
+            ${node.id!=='BODY_ROOT'?'<button id="deletePartBtn">Delete Part</button>':''}`;
+            addControls.style.display='flex';
+            document.getElementById('partMaterial')?.addEventListener('change',(e)=>{node.material=e.target.value;});
+            document.getElementById('existsBaby')?.addEventListener('change',function(){node.existsBaby=this.checked; redraw();});
+            document.getElementById('existsChild')?.addEventListener('change',function(){node.existsChild=this.checked; redraw();});
+            document.getElementById('existsAdult')?.addEventListener('change',function(){node.existsAdult=this.checked; redraw();});
+            document.getElementById('deletePartBtn')?.addEventListener('click',()=>{removeNode(node); if(creature.selectedNodeId===node.id)creature.selectedNodeId=null; updateSelectedDisplay(); redraw();});
+            filterPartList();
+        }
+        function filterPartList(){
+            const search=document.getElementById('partSearch')?.value.toLowerCase()||''; const select=document.getElementById('partToAdd'); select.innerHTML='';
+            partDefs.forEach(p=>{ if(!search||p.name.toLowerCase().includes(search)||p.id.toLowerCase().includes(search)||p.cat.toLowerCase().includes(search)){ const opt=document.createElement('option'); opt.value=p.id; opt.textContent=`${p.name} (${p.id}) [${p.cat}]`; select.appendChild(opt); }});
+        }
+        document.getElementById('partSearch').addEventListener('input',filterPartList);
+        document.getElementById('addChildBtn').addEventListener('click',()=>{ if(!creature.selectedNodeId)return; const parent=findNodeById(creature.bodyRoot,creature.selectedNodeId); if(!parent)return; const partId=document.getElementById('partToAdd').value; const partDef=partDefs.find(p=>p.id===partId); if(!partDef)return; addChildNode(parent,partDef); redraw(); });
+        document.getElementById('viewAllBtn').addEventListener('click',()=>{viewStage='all'; updateStageButtons(); redraw();});
+        document.getElementById('viewBabyBtn').addEventListener('click',()=>{viewStage='baby'; updateStageButtons(); redraw();});
+        document.getElementById('viewChildBtn').addEventListener('click',()=>{viewStage='child'; updateStageButtons(); redraw();});
+        document.getElementById('viewAdultBtn').addEventListener('click',()=>{viewStage='adult'; updateStageButtons(); redraw();});
+        function updateStageButtons(){ ['viewAllBtn','viewBabyBtn','viewChildBtn','viewAdultBtn'].forEach(id=>document.getElementById(id).classList.remove('active')); const map={all:'viewAllBtn',baby:'viewBabyBtn',child:'viewChildBtn',adult:'viewAdultBtn'}; document.getElementById(map[viewStage]).classList.add('active'); }
+
+        // ---- TOKEN UI (with conditionals) ----
+        function buildTokenUI() {
+            const containerElem = document.querySelector('.tokens-tab');
+            containerElem.innerHTML = '';
+            const groups = {};
+            tokenDefs.forEach(td => { if (!groups[td.group]) groups[td.group] = []; groups[td.group].push(td); });
+            for (let g in groups) {
+                const div = document.createElement('div'); div.className = 'token-group'; div.innerHTML = `<h3>${g}</h3>`;
+                groups[g].forEach(td => {
+                    const row = document.createElement('div'); row.className = 'token-row';
+                    const checked = creature.tokens.has(td.id) ? creature.tokens.get(td.id).active : false;
+                    const params = creature.tokens.has(td.id) ? creature.tokens.get(td.id).params : (td.params ? td.params.map(p=>p.value) : []);
+                    row.innerHTML = `<input type="checkbox" id="tok_${td.id}" ${checked?'checked':''}><label for="tok_${td.id}" title="${td.desc||''}">${td.label}</label>`;
+                    if (td.params) {
+                        const pdiv = document.createElement('span'); pdiv.className = 'param-group';
+                        td.params.forEach((p,idx) => {
+                            const inputType = p.type === 'text' ? 'text' : 'number';
+                            pdiv.innerHTML += `<span>${p.name}:</span><input type="${inputType}" class="param-input" data-token="${td.id}" data-paramidx="${idx}" value="${params[idx]!==undefined?params[idx]:p.value}" style="width:50px;">`;
+                        });
+                        row.appendChild(pdiv);
+                    }
+                    div.appendChild(row);
+                });
+                containerElem.appendChild(div);
+            }
+
+            const physGroup = document.createElement('div'); physGroup.className = 'token-group'; physGroup.innerHTML = `<h3>Physical Attributes</h3>`;
+            physicalAttrs.forEach(attr => buildAttrRow(physGroup, 'PHYS_ATT_RANGE', attr)); containerElem.appendChild(physGroup);
+            const mentGroup = document.createElement('div'); mentGroup.className = 'token-group'; mentGroup.innerHTML = `<h3>Mental Attributes</h3>`;
+            mentalAttrs.forEach(attr => buildAttrRow(mentGroup, 'MENT_ATT_RANGE', attr)); containerElem.appendChild(mentGroup);
+            const skillGroup = document.createElement('div'); skillGroup.className = 'token-group'; skillGroup.innerHTML = `<h3>Natural Skills</h3>`;
+            skillList.forEach(skill => buildSkillRow(skillGroup, skill)); containerElem.appendChild(skillGroup);
+
+            applyTokenEvents(containerElem);
+        }
+
+        function applyTokenEvents(container) {
+            container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    const id = cb.id.replace('tok_','');
+                    if (!creature.tokens.has(id)) {
+                        const def = tokenDefs.find(t=>t.id===id);
+                        if (def) creature.tokens.set(id, { active:cb.checked, params: def?.params ? def.params.map(p=>p.value) : [] });
+                    } else {
+                        creature.tokens.get(id).active = cb.checked;
+                    }
+                    updateConditionalVisibility(container);
+                });
+            });
+            container.querySelectorAll('.param-input').forEach(inp => {
+                inp.addEventListener('input', (e) => {
+                    const id = inp.dataset.token; const idx = parseInt(inp.dataset.paramidx);
+                    if (!creature.tokens.has(id)) {
+                        const def = tokenDefs.find(t=>t.id===id);
+                        if (def) { creature.tokens.set(id, { active:true, params: def.params.map(p=>p.value) }); document.getElementById('tok_'+id).checked = true; }
+                    }
+                    if (creature.tokens.get(id)) creature.tokens.get(id).params[idx] = inp.value;
+                });
+            });
+            updateConditionalVisibility(container);
+        }
+
+        function updateConditionalVisibility(container) {
+            const aquatic = creature.tokens.get('AQUATIC')?.active;
+            const flier = creature.tokens.get('FLIER')?.active;
+            const notliving = creature.tokens.get('NOT_LIVING')?.active;
+            toggleConditionalRow(container, 'BEACH_FREQUENCY', aquatic);
+            toggleConditionalRow(container, 'DIVE_HUNTS_VERMIN', flier);
+            if (notliving) {
+                const implied = ['NOBREATHE','NOEXERT','NO_PAIN','NOEMOTION','NOSTUN','NONAUSEA','NO_DIZZINESS','NO_FEVERS','PARALYZEIMMUNE','NO_SLEEP'];
+                implied.forEach(tok => {
+                    const cb = document.getElementById('tok_'+tok);
+                    if (cb && !cb.checked) { cb.checked = true; creature.tokens.set(tok, { active:true, params:[] }); }
+                });
+            }
+        }
+        function toggleConditionalRow(container, tokenId, show) {
+            const cb = document.getElementById('tok_'+tokenId);
+            const row = cb?.parentElement;
+            if (row) {
+                row.style.display = show ? '' : 'none';
+                if (!show && cb.checked) { cb.checked = false; creature.tokens.delete(tokenId); }
+            }
+        }
+
+        function buildAttrRow(container, prefix, attr) {
+            const tokenId = `${prefix}_${attr}`;
+            const active = creature.tokens.has(tokenId) ? creature.tokens.get(tokenId).active : false;
+            const stored = creature.tokens.get(tokenId)?.params || [200, 1000, 1800];
+            const row = document.createElement('div'); row.className = 'attr-row';
+            row.innerHTML = `<input type="checkbox" id="tok_${tokenId}" ${active?'checked':''}>
+                <label class="attr-label" for="tok_${tokenId}" title="Lowest/Median/Highest percentile. Interpolated to 7 values.">${attr}</label>
+                <span>L:</span><input type="number" id="${tokenId}_lowest" value="${stored[0]}" style="width:55px;">
+                <span>M:</span><input type="number" id="${tokenId}_median" value="${stored[1]}" style="width:55px;">
+                <span>H:</span><input type="number" id="${tokenId}_highest" value="${stored[2]}" style="width:55px;">
+                <span class="computed" id="${tokenId}_calc"></span>`;
+            container.appendChild(row);
+            const cb = row.querySelector(`#tok_${tokenId}`);
+            const inputs = { lowest: row.querySelector(`#${tokenId}_lowest`), median: row.querySelector(`#${tokenId}_median`), highest: row.querySelector(`#${tokenId}_highest`) };
+            const calcSpan = row.querySelector(`#${tokenId}_calc`);
+            const updateComputed = () => {
+                const l = parseInt(inputs.lowest.value)||0, m = parseInt(inputs.median.value)||0, h = parseInt(inputs.highest.value)||0;
+                const vals = [l, Math.round(l+(m-l)*0.33), Math.round(l+(m-l)*0.66), m, Math.round(m+(h-m)*0.33), Math.round(m+(h-m)*0.66), h];
+                calcSpan.textContent = `→ ${vals.join(':')}`;
+                if (cb.checked) creature.tokens.set(tokenId, { active:true, params:[l,m,h] });
+            };
+            cb.addEventListener('change', ()=>{ if(cb.checked) updateComputed(); else creature.tokens.delete(tokenId); });
+            Object.values(inputs).forEach(inp => inp.addEventListener('input', updateComputed));
+            if (active) updateComputed();
+        }
+        function buildSkillRow(container, skill) {
+            const tokenId = `SKILL_${skill.id}`;
+            const active = creature.tokens.has(tokenId) ? creature.tokens.get(tokenId).active : false;
+            const level = creature.tokens.get(tokenId)?.params?.[0] || 0;
+            const row = document.createElement('div'); row.className = 'skill-row';
+            row.innerHTML = `<input type="checkbox" id="tok_${tokenId}" ${active?'checked':''}>
+                <label for="tok_${tokenId}" title="${skill.desc||''}">${skill.label}</label>
+                <input type="number" id="${tokenId}_level" value="${level}" min="0" max="20" style="width:45px;">`;
+            container.appendChild(row);
+            const cb = row.querySelector(`#tok_${tokenId}`), lvlInp = row.querySelector(`#${tokenId}_level`);
+            cb.addEventListener('change', ()=> { if(cb.checked) creature.tokens.set(tokenId, { active:true, params:[parseInt(lvlInp.value)||0] }); else creature.tokens.delete(tokenId); });
+            lvlInp.addEventListener('input', ()=> { if(cb.checked) creature.tokens.set(tokenId, { active:true, params:[parseInt(lvlInp.value)||0] }); });
+        }
+
+        // ---- RAW GENERATION (handles all token types) ----
+        function generateFullRaw() {
+            creature.id = document.getElementById('creatureId').value.trim() || 'MY_CREATURE';
+            creature.name = document.getElementById('creatureName').value.trim() || 'creature:creatures:creature\'s';
+            creature.description = document.getElementById('creatureDesc').value.trim() || 'A creature.';
+            creature.type = document.getElementById('creatureType').value;
+            const nameParts = creature.name.split(':'); const sin = nameParts[0]||'creature', plu = nameParts[1]||sin+'s', adj = nameParts[2]||sin+'\'s';
+            let raw = `[OBJECT:CREATURE]\n\n[CREATURE:${creature.id}]\n\t[DESCRIPTION:${creature.description}]\n\t[NAME:${sin}:${plu}:${adj}]\n`;
+
+            let needCastes = false;
+            const checkStageDiff = (node) => { if(node.id==='BODY_ROOT'){node.children.forEach(checkStageDiff);return;} if(!(node.existsBaby&&node.existsChild&&node.existsAdult))needCastes=true; node.children.forEach(checkStageDiff); };
+            checkStageDiff(creature.bodyRoot);
+            if (creature.tokens.get('BABY')?.active || creature.tokens.get('CHILD')?.active) needCastes = true;
+
+            if (needCastes) {
+                raw += `\t[CASTE:BABY]\n\t\t[BODY:${collectPartsForStage(creature.bodyRoot,'baby').join(':')||'NONE'}]\n\t\t[CASTE_NAME:${sin} baby:${sin} babies:${sin} baby's]\n`;
+                if(creature.tokens.get('BABY')?.active) raw += `\t\t[BABY:${creature.tokens.get('BABY').params[0]||1}]\n`;
+                raw += `\t[CASTE:CHILD]\n\t\t[BODY:${collectPartsForStage(creature.bodyRoot,'child').join(':')||'NONE'}]\n\t\t[CASTE_NAME:${sin} child:${sin} children:${sin} child's]\n`;
+                if(creature.tokens.get('CHILD')?.active) raw += `\t\t[CHILD:${creature.tokens.get('CHILD').params[0]||12}]\n`;
+                raw += `\t[CASTE:ADULT]\n\t\t[BODY:${collectPartsForStage(creature.bodyRoot,'adult').join(':')||'NONE'}]\n\t\t[CASTE_NAME:${sin}:${plu}:${adj}]\n\n`;
+            } else {
+                raw += `\t[CASTE_NAME:${sin}:${plu}:${adj}]\n\t[BODY:${collectAllParts(creature.bodyRoot).join(':')}]\n\n`;
+            }
+
+            // Standard tokens
+            for (let [id,data] of creature.tokens.entries()) {
+                if (!data.active) continue;
+                if ((id==='BABY'||id==='CHILD') && needCastes) continue;
+                if (id.startsWith('PHYS_ATT_RANGE_')||id.startsWith('MENT_ATT_RANGE_')||id.startsWith('SKILL_')||id.startsWith('BIOME')||id.startsWith('PERSONALITY')) continue;
+                const def = tokenDefs.find(t=>t.id===id);
+                if (!def) continue;
+                if (def.params?.length) raw += `\t[${id}:${data.params.map((v,i)=>v!==undefined?v:def.params[i].value).join(':')}]\n`;
+                else raw += `\t[${id}]\n`;
+            }
+
+            // Attributes
+            for (let prefix of ['PHYS_ATT_RANGE','MENT_ATT_RANGE']) {
+                const attrs = prefix==='PHYS_ATT_RANGE'?physicalAttrs:mentalAttrs;
+                attrs.forEach(attr => {
+                    const tokenId = `${prefix}_${attr}`;
+                    if (creature.tokens.has(tokenId) && creature.tokens.get(tokenId).active) {
+                        const [l,m,h] = creature.tokens.get(tokenId).params;
+                        const vals = [l, Math.round(l+(m-l)*0.33), Math.round(l+(m-l)*0.66), m, Math.round(m+(h-m)*0.33), Math.round(m+(h-m)*0.66), h];
+                        raw += `\t[${prefix}:${attr}:${vals.join(':')}]\n`;
+                    }
+                });
+            }
+
+            // Skills
+            for (let [id,data] of creature.tokens.entries()) {
+                if (!id.startsWith('SKILL_')||!data.active) continue;
+                raw += `\t[NATURAL_SKILL:${id.replace('SKILL_','')}:${data.params[0]||0}]\n`;
+            }
+
+            // Biome tokens (collect all that start with BIOME)
+            for (let [id,data] of creature.tokens.entries()) {
+                if (id.startsWith('BIOME') && data.active) raw += `\t[${id}]\n`;
+            }
+
+            // Personality tokens (handled as PROPENSITY)
+            for (let [id,data] of creature.tokens.entries()) {
+                if (id.startsWith('PERSONALITY') && data.active) {
+                    const parts = id.split(':');
+                    if (parts.length===2) raw += `\t[PERSONALITY:${parts[1]}:${data.params[0]||50}]\n`;
+                }
+            }
+
+            // Material & tissue plans
+            if (creature.type==='flesh') raw += `\t[BODY_DETAIL_PLAN:STANDARD_MATERIALS]\n\t[BODY_DETAIL_PLAN:STANDARD_TISSUES]\n`;
+            else {
+                const allNodes = []; (function collect(n){ allNodes.push(n); n.children.forEach(collect); })(creature.bodyRoot);
+                const cats = new Set(allNodes.filter(n=>n.id!=='BODY_ROOT').map(n=>n.category));
+                let detail = `[BODY_DETAIL_PLAN:CUSTOM_PLAN]\n`;
+                cats.forEach(cat => { const layers = getDefaultLayersForTypeCat(creature.type,cat); if(layers.length) detail += `\t[TISSUE_LAYER:BY_CATEGORY:${cat}:${layers.join(':')}]\n`; });
+                raw += detail + getTissueDefsForType(creature.type);
+                const overridden = allNodes.filter(n => n.id!=='BODY_ROOT' && n.material!=='DEFAULT');
+                overridden.forEach(node => { const tname = getTissueNameForMaterial(node.material); raw += `\t[TISSUE_LAYER:BY_TYPE:${node.baseId}:${tname}]\n` + getTissueDefinitionForMaterial(node.material); });
+            }
+
+            document.getElementById('rawOutput').value = raw;
+        }
+
+        function getDefaultLayersForTypeCat(type,cat) {
+            const map = {
+                flesh:{TORSO:'SKIN:FAT:MUSCLE:BONE',HEAD:'SKIN:FAT:MUSCLE:BONE',NECK:'SKIN:FAT:MUSCLE',LIMB:'SKIN:FAT:MUSCLE:BONE',DIGIT:'SKIN:FAT:MUSCLE:BONE',EXTREMITY:'SKIN:FAT:MUSCLE:BONE',ORGAN:'ORGAN_TISSUE'},
+                chitin:{TORSO:'CHITIN_SHELL:CHITIN_MUSCLE:CHITIN_BONE',HEAD:'CHITIN_SHELL:CHITIN_MUSCLE:CHITIN_BONE',NECK:'CHITIN_SHELL:CHITIN_MUSCLE',LIMB:'CHITIN_SHELL:CHITIN_MUSCLE:CHITIN_BONE',DIGIT:'CHITIN_SHELL:CHITIN_MUSCLE:CHITIN_BONE',EXTREMITY:'CHITIN_SHELL:CHITIN_MUSCLE',ORGAN:'CHITIN_ORGAN'},
+                bronze:{TORSO:'BRONZE_TISSUE',HEAD:'BRONZE_TISSUE',NECK:'BRONZE_TISSUE',LIMB:'BRONZE_TISSUE',DIGIT:'BRONZE_TISSUE',EXTREMITY:'BRONZE_TISSUE',ORGAN:'BRONZE_TISSUE'},
+                iron:{TORSO:'IRON_TISSUE',HEAD:'IRON_TISSUE',NECK:'IRON_TISSUE',LIMB:'IRON_TISSUE',DIGIT:'IRON_TISSUE',EXTREMITY:'IRON_TISSUE',ORGAN:'IRON_TISSUE'},
+                stone:{TORSO:'STONE_TISSUE',HEAD:'STONE_TISSUE',NECK:'STONE_TISSUE',LIMB:'STONE_TISSUE',DIGIT:'STONE_TISSUE',EXTREMITY:'STONE_TISSUE',ORGAN:'STONE_TISSUE'},
+                wood:{TORSO:'WOOD_TISSUE',HEAD:'WOOD_TISSUE',NECK:'WOOD_TISSUE',LIMB:'WOOD_TISSUE',DIGIT:'WOOD_TISSUE',EXTREMITY:'WOOD_TISSUE',ORGAN:'WOOD_TISSUE'},
+                bone:{TORSO:'BONE_TISSUE',HEAD:'BONE_TISSUE',NECK:'BONE_TISSUE',LIMB:'BONE_TISSUE',DIGIT:'BONE_TISSUE',EXTREMITY:'BONE_TISSUE',ORGAN:'BONE_TISSUE'},
+                glass:{TORSO:'GLASS_TISSUE',HEAD:'GLASS_TISSUE',NECK:'GLASS_TISSUE',LIMB:'GLASS_TISSUE',DIGIT:'GLASS_TISSUE',EXTREMITY:'GLASS_TISSUE',ORGAN:'GLASS_TISSUE'},
+                crystal:{TORSO:'CRYSTAL_TISSUE',HEAD:'CRYSTAL_TISSUE',NECK:'CRYSTAL_TISSUE',LIMB:'CRYSTAL_TISSUE',DIGIT:'CRYSTAL_TISSUE',EXTREMITY:'CRYSTAL_TISSUE',ORGAN:'CRYSTAL_TISSUE'},
+            };
+            return (map[type]&&map[type][cat]) ? map[type][cat].split(':') : ['GENERIC_TISSUE'];
+        }
+        function getTissueDefsForType(type) {
+            const defs = {
+                chitin: `[TISSUE:CHITIN_SHELL]\n\t[TISSUE_MATERIAL:LOCAL_CREATURE_MAT:CHITIN]\n\t[STRUCTURAL]\n[TISSUE:CHITIN_MUSCLE]\n\t[TISSUE_MATERIAL:LOCAL_CREATURE_MAT:CHITIN_MUSCLE]\n\t[MUSCULAR]\n[TISSUE:CHITIN_BONE]\n\t[TISSUE_MATERIAL:LOCAL_CREATURE_MAT:CHITIN_BONE]\n\t[STRUCTURAL]\n[TISSUE:CHITIN_ORGAN]\n\t[TISSUE_MATERIAL:LOCAL_CREATURE_MAT:CHITIN_ORGAN]\n\t[FUNCTIONAL]\n`,
+                bronze: `[TISSUE:BRONZE_TISSUE]\n\t[TISSUE_MATERIAL:INORGANIC:BRONZE]\n\t[STRUCTURAL]\n`,
+                iron: `[TISSUE:IRON_TISSUE]\n\t[TISSUE_MATERIAL:INORGANIC:IRON]\n\t[STRUCTURAL]\n`,
+                stone: `[TISSUE:STONE_TISSUE]\n\t[TISSUE_MATERIAL:INORGANIC:STONE]\n\t[STRUCTURAL]\n`,
+                wood: `[TISSUE:WOOD_TISSUE]\n\t[TISSUE_MATERIAL:LOCAL_CREATURE_MAT:WOOD]\n\t[STRUCTURAL]\n`,
+                bone: `[TISSUE:BONE_TISSUE]\n\t[TISSUE_MATERIAL:LOCAL_CREATURE_MAT:BONE_TEMPLATE]\n\t[STRUCTURAL]\n`,
+                glass: `[TISSUE:GLASS_TISSUE]\n\t[TISSUE_MATERIAL:INORGANIC:GLASS_GREEN]\n\t[STRUCTURAL]\n`,
+                crystal: `[TISSUE:CRYSTAL_TISSUE]\n\t[TISSUE_MATERIAL:INORGANIC:CRYSTAL_GLASS]\n\t[STRUCTURAL]\n`,
+            };
+            return defs[type]||'';
+        }
+        function getTissueNameForMaterial(matId) {
+            const map={IRON:'IRON_TISSUE',BRONZE:'BRONZE_TISSUE',STONE:'STONE_TISSUE',WOOD:'WOOD_TISSUE',CHITIN:'CHITIN_TISSUE',BONE:'BONE_TISSUE',GLASS:'GLASS_TISSUE',CRYSTAL:'CRYSTAL_TISSUE',LEAD:'LEAD_TISSUE',GOLD:'GOLD_TISSUE',SILVER:'SILVER_TISSUE',ADAMANTINE:'ADAMANTINE_TISSUE',LEATHER:'LEATHER_TISSUE',NAIL:'NAIL_TISSUE',HORN:'HORN_TISSUE',HAIR:'HAIR_TISSUE',FLESH:'FLESH_TISSUE'};
+            return map[matId]||matId+'_TISSUE';
+        }
+        function getTissueDefinitionForMaterial(matId) {
+            const defs={
+                NAIL:`[TISSUE:NAIL_TISSUE]\n\t[TISSUE_MATERIAL:LOCAL_CREATURE_MAT:NAIL]\n\t[STRUCTURAL]\n`,
+                HORN:`[TISSUE:HORN_TISSUE]\n\t[TISSUE_MATERIAL:LOCAL_CREATURE_MAT:HORN]\n\t[STRUCTURAL]\n`,
+                HAIR:`[TISSUE:HAIR_TISSUE]\n\t[TISSUE_MATERIAL:LOCAL_CREATURE_MAT:HAIR]\n\t[STRUCTURAL]\n`,
+                IRON:`[TISSUE:IRON_TISSUE]\n\t[TISSUE_MATERIAL:INORGANIC:IRON]\n\t[STRUCTURAL]\n`,
+                BRONZE:`[TISSUE:BRONZE_TISSUE]\n\t[TISSUE_MATERIAL:INORGANIC:BRONZE]\n\t[STRUCTURAL]\n`,
+                STONE:`[TISSUE:STONE_TISSUE]\n\t[TISSUE_MATERIAL:INORGANIC:STONE]\n\t[STRUCTURAL]\n`,
+                WOOD:`[TISSUE:WOOD_TISSUE]\n\t[TISSUE_MATERIAL:LOCAL_CREATURE_MAT:WOOD]\n\t[STRUCTURAL]\n`,
+                CHITIN:`[TISSUE:CHITIN_TISSUE]\n\t[TISSUE_MATERIAL:LOCAL_CREATURE_MAT:CHITIN]\n\t[STRUCTURAL]\n`,
+                BONE:`[TISSUE:BONE_TISSUE]\n\t[TISSUE_MATERIAL:LOCAL_CREATURE_MAT:BONE_TEMPLATE]\n\t[STRUCTURAL]\n`,
+                GLASS:`[TISSUE:GLASS_TISSUE]\n\t[TISSUE_MATERIAL:INORGANIC:GLASS_GREEN]\n\t[STRUCTURAL]\n`,
+                CRYSTAL:`[TISSUE:CRYSTAL_TISSUE]\n\t[TISSUE_MATERIAL:INORGANIC:CRYSTAL_GLASS]\n\t[STRUCTURAL]\n`,
+                LEAD:`[TISSUE:LEAD_TISSUE]\n\t[TISSUE_MATERIAL:INORGANIC:LEAD]\n\t[STRUCTURAL]\n`,
+                GOLD:`[TISSUE:GOLD_TISSUE]\n\t[TISSUE_MATERIAL:INORGANIC:GOLD]\n\t[STRUCTURAL]\n`,
+                SILVER:`[TISSUE:SILVER_TISSUE]\n\t[TISSUE_MATERIAL:INORGANIC:SILVER]\n\t[STRUCTURAL]\n`,
+                ADAMANTINE:`[TISSUE:ADAMANTINE_TISSUE]\n\t[TISSUE_MATERIAL:INORGANIC:ADAMANTINE]\n\t[STRUCTURAL]\n`,
+                LEATHER:`[TISSUE:LEATHER_TISSUE]\n\t[TISSUE_MATERIAL:LOCAL_CREATURE_MAT:LEATHER]\n\t[STRUCTURAL]\n`,
+            };
+            return defs[matId]||`[TISSUE:${matId}_TISSUE]\n\t[TISSUE_MATERIAL:LOCAL_CREATURE_MAT:${matId}]\n\t[STRUCTURAL]\n`;
+        }
+
+        // Init
+        document.getElementById('generateBtn').addEventListener('click', generateFullRaw);
+        document.getElementById('loadHumanoid').addEventListener('click', loadHumanoid);
+        document.getElementById('loadQuadruped').addEventListener('click', loadQuadruped);
+        document.getElementById('clearBody').addEventListener('click', clearBody);
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+                btn.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(tc=>tc.classList.remove('active'));
+                document.querySelector(`.${btn.dataset.tab}-tab`).classList.add('active');
+                if(btn.dataset.tab==='body') redraw();
+            });
+        });
+        initBodyTree(); loadHumanoid(); buildTokenUI(); filterPartList(); updateSelectedDisplay(); resizeCanvas(); redraw();
+    })();
+</script>
+</body>
+</html>
